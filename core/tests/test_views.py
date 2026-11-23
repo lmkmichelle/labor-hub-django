@@ -600,3 +600,34 @@ class FaqDiscussionPaperSeriesTests(TestCase):
         page = self.client.get(reverse("faq"))
         self.assertContains(page, "can I submit to other working paper series?")
         self.assertContains(page, "may be published in other outlets")
+
+
+class PublicationsListNumberOrderTests(TestCase):
+    """The papers list sorts by paper number, not by when it was submitted."""
+
+    def setUp(self):
+        from publications.tests.test_models import make_publication
+
+        def paper(title, **kw):
+            return make_publication(title=title, status="approved", **kw)
+
+        # Submitted in an order that differs from the numbering.
+        self.d2 = paper("d2", discussion_paper_number=2)
+        self.j1 = paper("j1", is_job_market=True, job_market_paper_number=1)
+        self.d3 = paper("d3", discussion_paper_number=3)
+        self.rev = paper("d2.1", revision_of=self.d2, revision_number=1)
+        self.j2 = paper("j2", is_job_market=True, job_market_paper_number=2)
+        self.d1 = paper("d1", discussion_paper_number=1)
+
+    def titles(self, **params):
+        response = self.client.get(reverse("publications"), params)
+        return [p.title for p in response.context["publications"]]
+
+    def test_default_is_highest_number_first_discussion_before_job_market(self):
+        self.assertEqual(self.titles(), ["d3", "d2.1", "d2", "d1", "j2", "j1"])
+
+    def test_oldest_is_lowest_number_first_with_revisions_after_their_original(self):
+        self.assertEqual(self.titles(sort="oldest"), ["d1", "d2", "d2.1", "d3", "j1", "j2"])
+
+    def test_type_filter_keeps_the_number_order(self):
+        self.assertEqual(self.titles(type="job_market"), ["j2", "j1"])
