@@ -75,6 +75,10 @@ class PublicationForm(forms.ModelForm):
         self.user = user
         self._original = None
         self._is_job_market = False
+        # The advisor the paper has *now*: validation overwrites it on the instance.
+        self._old_advisor_id = self.instance.jm_advisor_id if self.instance.pk else None
+        # Set by save(): an existing job market paper was given a different advisor.
+        self.advisor_changed = False
         self.is_student = bool(user and user.role == CustomUser.Role.STUDENT)
         self.revisable = list(Publication.revisable_by(user)) if user else []
         if self.is_student:
@@ -223,6 +227,10 @@ class PublicationForm(forms.ModelForm):
     def save(self, commit=True):
         publication = super().save(commit=False)
         publication.is_job_market = self._is_job_market
+        self.advisor_changed = bool(
+            publication.pk and self._original is None and not publication.revision_of_id
+            and publication.is_job_market and publication.jm_advisor_id
+            and publication.jm_advisor_id != self._old_advisor_id)
 
         if self._original is not None:
             publication.revision_of = self._original

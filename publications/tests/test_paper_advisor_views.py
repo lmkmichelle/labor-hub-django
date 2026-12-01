@@ -1,3 +1,5 @@
+from unittest import mock
+
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -185,3 +187,64 @@ class PaperAdvisorEmailTests(TestCase):
         data["paper_type"] = "discussion"
         self.client.post(reverse("submit_paper"), data)
         self.assertEqual(len(mail.outbox), 0)
+
+
+@override_settings(SITE_URL="https://laborhub.test")
+class ChangeJobMarketAdvisorTests(TestCase):
+    """Editing a job market paper to name a different advisor."""
+
+    def setUp(self):
+        self.student = CustomUser.objects.create_user(
+            email="student@example.com", password="pass12345", first_name="Sam",
+            last_name="Student", role=CustomUser.Role.STUDENT, is_active=True)
+        self.old = make_researcher("old@example.com")
+        self.new = make_researcher("new@example.com")
+        self.client.force_login(self.student)
+
+    def paper(self, status="pending", **extra):
+        paper = make_jm_paper(self.old, status=status, acknowledged=True,
+                              submitted_by=self.student,
+                              jm_advisor_responded_at="2026-11-01T00:00:00Z", **extra)
+        Author.objects.create(user=self.student, name="Sam Student")
+        from publications.utils import set_ordered_authors
+        set_ordered_authors(paper, list(Author.objects.filter(user=self.student)))
+        return paper
+
+    def edit(self, paper, advisor):
+        return self.client.post(reverse("edit_publication", kwargs={"pk": paper.pk}), {
+            "title": paper.title, "abstract": "a", "country_code": "US",
+            "authors_input": '[{"value":"Sam Student"}]',
+            "topics_input": '[{"value":"Labor Supply"}]',
+            "paper_type": "job_market", "jm_advisor": advisor.pk,
+        })
+
+    def test_new_advisor_is_emailed_and_the_old_answer_is_cleared(self):
+        paper = self.paper()
+        self.edit(paper, self.new)
+        paper.refresh_from_db()
+        self.assertEqual(paper.jm_advisor, self.new)
+        self.assertIsNone(paper.jm_advisor_acknowledged)
+        self.assertIsNone(paper.jm_advisor_responded_at)
+        self.assertEqual([m.to for m in mail.outbox], [[self.new.email]])
+
+    def test_keeping_the_advisor_sends_nothing_and_keeps_the_answer(self):
+        paper = self.paper()
+        self.edit(paper, self.old)
+        paper.refresh_from_db()
+        self.assertTrue(paper.jm_advisor_acknowledged)
+        self.assertEqual(mail.outbox, [])
+
+    def test_published_paper_stays_published_and_keeps_its_cover_until_confirmed(self):
+        paper = self.paper(status="approved")
+        with mock.patch.object(Publication, "rebuild_covered_pdf") as rebuild:
+            self.edit(paper, self.new)
+            rebuild.assert_not_called()
+            paper.refresh_from_db()
+            self.assertEqual(paper.status, "approved")
+            self.assertEqual([m.to for m in mail.outbox], [[self.new.email]])
+
+            self.client.force_login(self.new)
+            self.client.post(reverse("paper_ack_confirm", kwargs={"pk": paper.pk}))
+            rebuild.assert_called_once()
+        paper.refresh_from_db()
+        self.assertTrue(paper.jm_advisor_acknowledged)
