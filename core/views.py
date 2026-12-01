@@ -548,16 +548,19 @@ def publications_list(request):
     }.get(paper_type, 'Research Papers')
 
     sort = request.GET.get('sort', 'newest')
-    # Newest / oldest go by paper number. Discussion papers come before job market
-    # papers (a separate J series); a revision sorts with its original's number,
-    # above it when newest first.
+    # Within one series (a type filter) newest / oldest go by paper number; a revision
+    # sorts with its original's number, above it when newest first. The mixed list
+    # ("All papers") goes by date submitted instead: the two series' numbers don't
+    # compare, and number order would push every job market paper past page 1.
+    by_number = bool(paper_type)
     numbered = publications.annotate(_number=Coalesce(
         'discussion_paper_number', 'job_market_paper_number',
         'revision_of__discussion_paper_number', 'revision_of__job_market_paper_number'))
     if sort == 'oldest':
         publications = numbered.order_by(
-            'is_job_market', F('_number').asc(nulls_last=True),
-            F('revision_number').asc(nulls_first=True), 'id')
+            F('_number').asc(nulls_last=True),
+            F('revision_number').asc(nulls_first=True), 'id'
+        ) if by_number else publications.order_by('applied_at', 'id')
     elif sort == 'title':
         publications = publications.order_by(Lower('title'), 'id')
     elif sort == 'downloads' and request.user.is_staff:
@@ -569,8 +572,9 @@ def publications_list(request):
     else:
         sort = 'newest'
         publications = numbered.order_by(
-            'is_job_market', F('_number').desc(nulls_last=True),
-            F('revision_number').desc(nulls_last=True), '-id')
+            F('_number').desc(nulls_last=True),
+            F('revision_number').desc(nulls_last=True), '-id'
+        ) if by_number else publications.order_by('-applied_at', '-id')
 
     paginator = Paginator(publications, 12)
     page_number = request.GET.get('page')

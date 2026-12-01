@@ -623,11 +623,23 @@ class PublicationsListNumberOrderTests(TestCase):
         response = self.client.get(reverse("publications"), params)
         return [p.title for p in response.context["publications"]]
 
-    def test_default_is_highest_number_first_discussion_before_job_market(self):
-        self.assertEqual(self.titles(), ["d3", "d2.1", "d2", "d1", "j2", "j1"])
+    def test_all_papers_goes_by_date_submitted_and_shows_both_types(self):
+        # Created d2, j1, d3, d2.1, j2, d1, so newest first is the reverse.
+        self.assertEqual(self.titles(), ["d1", "j2", "d2.1", "d3", "j1", "d2"])
+        self.assertEqual(self.titles(sort="oldest"), ["d2", "j1", "d3", "d2.1", "j2", "d1"])
 
-    def test_oldest_is_lowest_number_first_with_revisions_after_their_original(self):
-        self.assertEqual(self.titles(sort="oldest"), ["d1", "d2", "d2.1", "d3", "j1", "j2"])
-
-    def test_type_filter_keeps_the_number_order(self):
+    def test_a_type_filter_is_highest_number_first_with_revisions_above_their_original(self):
+        self.assertEqual(self.titles(type="discussion"), ["d3", "d2.1", "d2", "d1"])
         self.assertEqual(self.titles(type="job_market"), ["j2", "j1"])
+
+    def test_a_type_filter_oldest_is_lowest_number_first(self):
+        self.assertEqual(self.titles(type="discussion", sort="oldest"), ["d1", "d2", "d2.1", "d3"])
+        self.assertEqual(self.titles(type="job_market", sort="oldest"), ["j1", "j2"])
+
+    def test_a_new_job_market_paper_is_on_page_one_of_all_papers(self):
+        from publications.tests.test_models import make_publication
+        for n in range(20):  # more than a page of discussion papers
+            make_publication(title=f"older{n}", status="approved", discussion_paper_number=100 + n)
+        make_publication(title="new jmp", status="approved", is_job_market=True,
+                         job_market_paper_number=3)
+        self.assertIn("new jmp", self.titles())
