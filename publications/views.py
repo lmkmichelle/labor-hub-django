@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
@@ -17,6 +19,8 @@ from publications.emails import send_paper_advisor_ack_email
 from publications.forms import PublicationForm
 from publications.models import Publication
 from .utils import count_download, process_publication_form
+
+logger = logging.getLogger(__name__)
 
 
 def _get_visible_publication(pk, user):
@@ -89,7 +93,9 @@ class PublicationUpdateView(LoginRequiredMixin, UpdateView):
         publication_form = PublicationForm(request.POST, request.FILES, instance=self.object)
 
         if publication_form.is_valid():
-            process_publication_form(self.request, publication_form)
+            publication = process_publication_form(self.request, publication_form)
+            if publication_form.advisor_changed:
+                send_paper_advisor_ack_email(publication)
             messages.success(request, "Paper updated successfully.")
             return redirect("publications")
 
@@ -139,6 +145,12 @@ def _record_response(request, pk, acknowledged):
         paper.jm_advisor_responded_at = timezone.now()
         paper.save(update_fields=[
             'jm_advisor_acknowledged', 'jm_advisor_responded_at'])
+        if acknowledged and paper.status == 'approved':
+            # A new advisor on a published paper goes on the title page only now.
+            try:
+                paper.rebuild_covered_pdf()
+            except Exception:
+                logger.exception("Could not rebuild the cover of paper %s", paper.pk)
         messages.success(
             request,
             "Thanks - your response has been recorded."
