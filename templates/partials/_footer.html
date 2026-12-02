@@ -1,5 +1,7 @@
+{% load static %}
 <footer class="bg-neutral-primary border-t border-default">
-  <div class="max-w-screen-xl mx-auto p-4">
+  <div class="max-w-screen-xl mx-auto p-4 flex flex-wrap items-end justify-between gap-4">
+    <div>
     <span class="block text-sm text-body">© {% now "Y" %} Labor Hub. All rights reserved.</span>
     <ul class="flex flex-wrap items-center gap-4 mt-3 text-sm font-medium text-body">
       <li>
@@ -28,5 +30,7 @@
         </li>
       {% endif %}
     </ul>
+    </div>
+    <img src="{% static 'images/logo.png' %}" alt="Cornell ILR School" height="75" class="h-[75px] w-auto" />
   </div>
 </footer>
