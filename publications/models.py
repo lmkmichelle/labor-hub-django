@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.db.models import F, JSONField, Max
+from django.db.models.functions import Coalesce
 from django.utils.text import slugify
 
 from accounts.models import CustomUser
@@ -129,6 +130,9 @@ class Publication(Approvable):
     # None = not answered, True = acknowledged, False = declined.
     jm_advisor_acknowledged = models.BooleanField(null=True, blank=True)
     jm_advisor_responded_at = models.DateTimeField(null=True, blank=True)
+    # When the advisor was nudged after a week without an answer (once; see
+    # accounts/management/commands/remind_advisors.py).
+    jm_advisor_reminded_at = models.DateTimeField(null=True, blank=True)
 
     # Incremented by record_download() (publications/utils.py) -- once per
     # session per paper, and only for an approved paper -- so it reflects
@@ -285,11 +289,12 @@ class Publication(Approvable):
 
     @classmethod
     def job_market_listing(cls):
-        """Every approved job market paper with a PDF, in J-number order (the newsletter's
-        Job Market Papers box). Revisions are left out; they share the original's number."""
+        """Every approved job market paper with a PDF, newest (highest J-number) first
+        (the newsletter's Job Market Papers box). Revisions are left out; they share the
+        original's number."""
         return (cls.objects.filter(status='approved', is_job_market=True, pdf__gt='',
                                    revision_of__isnull=True, job_market_paper_number__isnull=False)
-                .order_by('job_market_paper_number')
+                .order_by('-job_market_paper_number')
                 .prefetch_related('author_links__author__user'))
 
     @classmethod
@@ -300,6 +305,18 @@ class Publication(Approvable):
                 .annotate(period_downloads=models.Count(
                     'downloads', filter=models.Q(downloads__downloaded_at__gte=since)))
                 .order_by('-period_downloads', '-download_count', 'title')
+                .prefetch_related('author_links__author__user'))
+
+    @classmethod
+    def new_since(cls, since):
+        """Approved discussion papers with a PDF added (approved) after ``since``, with
+        their downloads in that time (0 included), most downloaded first."""
+        return (cls.objects.filter(status='approved', is_job_market=False, pdf__gt='')
+                .annotate(added=Coalesce('reviewed_at', 'applied_at'))
+                .filter(added__gte=since)
+                .annotate(period_downloads=models.Count(
+                    'downloads', filter=models.Q(downloads__downloaded_at__gte=since)))
+                .order_by('-period_downloads', '-added')
                 .prefetch_related('author_links__author__user'))
 
     def record_download(self):

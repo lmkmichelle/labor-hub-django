@@ -27,3 +27,4 @@ venv/
 !/media/avatars/
 /media/avatars/*
 !/media/avatars/default.png
+newsletter-preview/

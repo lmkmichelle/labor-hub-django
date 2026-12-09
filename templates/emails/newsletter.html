@@ -18,7 +18,7 @@
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
           <td valign="middle" style="vertical-align:middle;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="vertical-align:middle;padding-right:12px;"><a href="{{ site_url }}/" style="text-decoration:none;"><img src="{{ logo_src }}" alt="" height="48" style="display:block;height:48px;width:auto;border:0;"></a></td><td valign="middle" style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:1;font-weight:bold;white-space:nowrap;"><a href="{{ site_url }}/" style="text-decoration:none;"><span style="color:#000000;">The Labor </span><span style="color:#b91c1c;">Hub</span></a></td></tr></table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:1;font-weight:bold;white-space:nowrap;"><a href="{{ site_url }}/" style="text-decoration:none;"><span style="color:#000000;">The Labor </span><span style="color:#b91c1c;">Hub</span></a></td></tr></table>
           </td>
           <td valign="middle" align="right" style="vertical-align:middle;text-align:right;font-family:Arial,Helvetica,sans-serif;">
             <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#b91c1c;font-weight:bold;">{% if monthly %}Monthly Newsletter{% else %}Newsletter No. {{ issue_number }}{% endif %}</div>
@@ -43,21 +43,21 @@
   <!-- Intro -->
   <tr>
     <td style="padding:26px 32px 8px 32px;">
-      <p style="margin:0;font-size:15px;line-height:1.6;color:#22262b;">{{ this_period }} in the Labor Hub: new announcements{% if job_market_papers %}, most downloaded papers and <strong style="color:#000000;">a list of all Job Market Papers we have received so far</strong>{% else %} and most downloaded papers{% endif %}. Wishing you a great {% if monthly %}month{% else %}week{% endif %}!</p><p style="margin:8px 0 0 0;font-size:15px;line-height:1.6;color:#22262b;">You can set preferences to receive alerts about announcements or papers you are most interested in! <a href="{{ urls.settings }}" style="color:#22262b;font-weight:bold;">Set your alerts &rarr;</a></p>
+      <p style="margin:0;font-size:15px;line-height:1.6;color:#22262b;">{{ this_period }} in the Labor Hub: new announcements, upcoming deadlines{% if job_market_papers %}, the most downloaded new papers and <strong style="color:#000000;">a list of all Job Market Papers we have received so far</strong>{% else %} and the most downloaded new papers{% endif %}. Wishing you a great {% if monthly %}month{% else %}week{% endif %}!</p><p style="margin:8px 0 0 0;font-size:15px;line-height:1.6;color:#22262b;">You can set preferences to receive alerts about announcements or papers you are most interested in! <a href="{{ urls.settings }}" style="text-decoration:underline;color:#22262b;font-weight:bold;">Set your alerts &rarr;</a></p>
     </td>
   </tr>
   {% endif %}
-  {% if events %}
-  <tr><td style="padding:26px 32px 4px 32px;"><h2 style="margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e3e6eb;font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:normal;color:#b91c1c;">New events</h2><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{% for item in events %}{% if forloop.counter0|divisibleby:2 %}<tr>{% endif %}<td width="298" valign="top" style="width:298px;vertical-align:top;padding:0 {% if forloop.counter0|divisibleby:2 %}18px 14px 0{% else %}0 14px 18px{% endif %};font-size:14px;line-height:1.4;"><a href="{{ item.url }}" style="color:#1d2b44;font-weight:normal;text-decoration:none;">{{ item.title }}</a><br><span style="color:#4a515c;font-size:14px;">{{ item.meta }}</span><br><span style="color:#22262b;font-size:14px;font-weight:normal;">{{ item.deadline }}</span></td>{% if not forloop.counter0|divisibleby:2 or forloop.last %}{% if forloop.last and forloop.counter0|divisibleby:2 %}<td width="298" style="width:298px;"></td>{% endif %}</tr>{% endif %}{% endfor %}</table><p style="margin:0;font-size:14px;"><a href="{{ urls.events }}" style="color:#22262b;font-weight:bold;">All events &rarr;</a></p></td></tr>
+  {% if new_events or due_events %}
+  <tr><td style="padding:26px 32px 4px 32px;"><h2 style="margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e3e6eb;font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:normal;color:#b91c1c;">Events</h2>{% if new_events %}{% include "emails/_newsletter_items.html" with items=new_events label="Newly Added" %}{% endif %}{% if due_events %}{% include "emails/_newsletter_items.html" with items=due_events label="Deadlines This Week" %}{% endif %}<p style="margin:0;font-size:14px;"><a href="{{ urls.events }}" style="text-decoration:underline;color:#22262b;font-weight:bold;">All events &rarr;</a></p></td></tr>
   {% endif %}
-  {% if special_issues %}
-  <tr><td style="padding:26px 32px 4px 32px;"><h2 style="margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e3e6eb;font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:normal;color:#b91c1c;">Special issues</h2><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{% for item in special_issues %}{% if forloop.counter0|divisibleby:2 %}<tr>{% endif %}<td width="298" valign="top" style="width:298px;vertical-align:top;padding:0 {% if forloop.counter0|divisibleby:2 %}18px 14px 0{% else %}0 14px 18px{% endif %};font-size:14px;line-height:1.4;"><a href="{{ item.url }}" style="color:#1d2b44;font-weight:normal;text-decoration:none;">{{ item.title }}</a><br><span style="color:#4a515c;font-size:14px;">{{ item.meta }}</span><br><span style="color:#22262b;font-size:14px;font-weight:normal;">{{ item.deadline }}</span></td>{% if not forloop.counter0|divisibleby:2 or forloop.last %}{% if forloop.last and forloop.counter0|divisibleby:2 %}<td width="298" style="width:298px;"></td>{% endif %}</tr>{% endif %}{% endfor %}</table><p style="margin:0;font-size:14px;"><a href="{{ urls.special_issues }}" style="color:#22262b;font-weight:bold;">All special issues &rarr;</a></p></td></tr>
+  {% if new_special_issues or due_special_issues %}
+  <tr><td style="padding:26px 32px 4px 32px;"><h2 style="margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e3e6eb;font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:normal;color:#b91c1c;">Special issues</h2>{% if new_special_issues %}{% include "emails/_newsletter_items.html" with items=new_special_issues label="Newly Added" %}{% endif %}{% if due_special_issues %}{% include "emails/_newsletter_items.html" with items=due_special_issues label="Deadlines This Week" %}{% endif %}<p style="margin:0;font-size:14px;"><a href="{{ urls.special_issues }}" style="text-decoration:underline;color:#22262b;font-weight:bold;">All special issues &rarr;</a></p></td></tr>
   {% endif %}
-  {% if jobs %}
-  <tr><td style="padding:26px 32px 4px 32px;"><h2 style="margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e3e6eb;font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:normal;color:#b91c1c;">New job postings</h2><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{% for item in jobs %}{% if forloop.counter0|divisibleby:2 %}<tr>{% endif %}<td width="298" valign="top" style="width:298px;vertical-align:top;padding:0 {% if forloop.counter0|divisibleby:2 %}18px 14px 0{% else %}0 14px 18px{% endif %};font-size:14px;line-height:1.4;"><a href="{{ item.url }}" style="color:#1d2b44;font-weight:normal;text-decoration:none;">{{ item.title }}</a><br><span style="color:#4a515c;font-size:14px;">{{ item.meta }}</span><br><span style="color:#22262b;font-size:14px;font-weight:normal;">{{ item.deadline }}</span></td>{% if not forloop.counter0|divisibleby:2 or forloop.last %}{% if forloop.last and forloop.counter0|divisibleby:2 %}<td width="298" style="width:298px;"></td>{% endif %}</tr>{% endif %}{% endfor %}</table><p style="margin:0;font-size:14px;"><a href="{{ urls.jobs }}" style="color:#22262b;font-weight:bold;">All job postings &rarr;</a></p></td></tr>
+  {% if new_jobs or due_jobs %}
+  <tr><td style="padding:26px 32px 4px 32px;"><h2 style="margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e3e6eb;font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:normal;color:#b91c1c;">Job postings</h2>{% if new_jobs %}{% include "emails/_newsletter_items.html" with items=new_jobs label="Newly Added" %}{% endif %}{% if due_jobs %}{% include "emails/_newsletter_items.html" with items=due_jobs label="Deadlines This Week" %}{% endif %}<p style="margin:0;font-size:14px;"><a href="{{ urls.jobs }}" style="text-decoration:underline;color:#22262b;font-weight:bold;">All job postings &rarr;</a></p></td></tr>
   {% endif %}
   {% if papers %}
-  <tr><td style="padding:26px 32px 4px 32px;"><h2 style="margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e3e6eb;font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:normal;color:#b91c1c;">{{ papers_heading }}</h2><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{% for paper in papers %}<tr><td width="30" valign="top" style="vertical-align:top;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:1.1;color:#b91c1c;padding:0 0 12px 0;">{{ paper.rank }}</td><td valign="top" style="vertical-align:top;padding:0 0 12px 0;font-size:14px;line-height:1.4;"><a href="{{ paper.url }}" style="color:#1d2b44;font-weight:normal;text-decoration:none;">{{ paper.title }}</a><br><span style="color:#4a515c;font-size:14px;">{{ paper.authors }}</span> &middot; <a href="{{ paper.download_url }}" style="color:#22262b;font-weight:bold;font-size:14px;">PDF</a></td></tr>{% endfor %}</table><p style="margin:0;font-size:14px;"><a href="{{ urls.papers }}" style="color:#22262b;font-weight:bold;">Browse all discussion papers &rarr;</a></p></td></tr>
+  <tr><td style="padding:26px 32px 4px 32px;"><h2 style="margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e3e6eb;font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:normal;color:#b91c1c;">{{ papers_heading }}</h2><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{% for paper in papers %}<tr><td width="30" valign="top" style="vertical-align:top;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:1.1;color:#b91c1c;padding:0 0 12px 0;">{{ paper.rank }}</td><td valign="top" style="vertical-align:top;padding:0 0 12px 0;font-size:14px;line-height:1.4;"><a href="{{ paper.url }}" style="color:#1d2b44;font-weight:normal;text-decoration:underline;">{{ paper.title }}</a> &middot; <a href="{{ paper.download_url }}" style="text-decoration:underline;color:#22262b;font-weight:bold;font-size:14px;">PDF</a><br><span style="color:#4a515c;font-size:14px;">{{ paper.authors }}</span></td></tr>{% endfor %}</table><p style="margin:0;font-size:14px;"><a href="{{ urls.papers }}" style="text-decoration:underline;color:#22262b;font-weight:bold;">Browse all discussion papers &rarr;</a></p></td></tr>
   {% endif %}
   {% if job_market_papers %}
   <!-- Job market papers -->
@@ -66,18 +66,17 @@
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e6c4c4;background:#fdf6f5;">
         <tr>
           <td valign="top" style="vertical-align:top;padding:16px 20px;">
-            <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#b91c1c;font-weight:bold;padding-bottom:4px;">New {{ period_phrase }}</div>
             <div style="font-family:Arial,Helvetica,sans-serif;font-size:19px;color:#b91c1c;padding-bottom:6px;">Job Market Papers</div>
             <p style="margin:0 0 12px 0;font-size:14px;line-height:1.5;color:#22262b;">{{ issue.jm_intro }}</p>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{% for paper in job_market_papers %}<tr><td width="44" valign="top" style="vertical-align:top;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.1;color:#b91c1c;padding:0 0 12px 0;">{{ paper.number }}</td><td valign="top" style="vertical-align:top;padding:0 0 12px 0;font-size:14px;line-height:1.4;"><a href="{{ paper.url }}" style="color:#1d2b44;font-weight:normal;text-decoration:none;">{{ paper.title }}</a><br><span style="color:#4a515c;font-size:14px;">{{ paper.authors }}</span> &middot; <a href="{{ paper.download_url }}" style="color:#22262b;font-weight:bold;font-size:14px;">PDF</a></td></tr>{% endfor %}</table>
-            <p style="margin:0;font-size:14px;line-height:1.5;color:#22262b;">{{ issue.next_note }} <a href="{{ urls.membership }}" style="color:#22262b;font-weight:bold;">Apply here &rarr;</a></p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{% for paper in job_market_papers %}<tr><td width="44" valign="top" style="vertical-align:top;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.1;color:#b91c1c;padding:0 0 12px 0;">{{ paper.number }}</td><td valign="top" style="vertical-align:top;padding:0 0 12px 0;font-size:14px;line-height:1.4;"><a href="{{ paper.url }}" style="color:#1d2b44;font-weight:normal;text-decoration:underline;">{{ paper.title }}</a> &middot; <a href="{{ paper.download_url }}" style="text-decoration:underline;color:#22262b;font-weight:bold;font-size:14px;">PDF</a><br><span style="color:#4a515c;font-size:14px;">{{ paper.authors }}</span></td></tr>{% endfor %}</table>
+            <p style="margin:0;font-size:14px;line-height:1.5;color:#22262b;">{{ issue.next_note }} <a href="{{ urls.membership }}" style="text-decoration:underline;color:#22262b;font-weight:bold;">Apply here &rarr;</a></p>
           </td>
         </tr>
       </table>
     </td>
   </tr>
   {% endif %}
-  <tr><td style="padding:26px 32px 4px 32px;"><h2 style="margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e3e6eb;font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:normal;color:#b91c1c;">Long-distance visits</h2><p style="margin:0 0 10px 0;font-size:14px;line-height:1.5;color:#22262b;">{{ issue.visits }}</p><p style="margin:0;font-size:14px;"><a href="{{ urls.visits }}" style="color:#22262b;font-weight:bold;">See upcoming visits &rarr;</a></p></td></tr>
+  <tr><td style="padding:26px 32px 4px 32px;"><h2 style="margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e3e6eb;font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:normal;color:#b91c1c;">Long-distance visits</h2><p style="margin:0 0 10px 0;font-size:14px;line-height:1.5;color:#22262b;">{{ issue.visits }}</p><p style="margin:0;font-size:14px;"><a href="{{ urls.visits }}" style="text-decoration:underline;color:#22262b;font-weight:bold;">See upcoming visits &rarr;</a></p></td></tr>
   <!-- How to use -->
   <tr>
     <td style="padding:18px 32px 6px 32px;">
@@ -101,7 +100,7 @@
             </table>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;border-top:1px solid #dde0e6;">
               <tr>
-                <td style="padding:12px 0 0 0;font-size:14px;line-height:1.5;color:#22262b;"><strong style="color:#b91c1c;">Choose your alerts.</strong> You decide what reaches your inbox. In your account settings, pick alerts such as new papers on specific topics or visits to your region. <a href="{{ urls.login }}" style="color:#22262b;font-weight:bold;">Log in to set alerts &rarr;</a></td>
+                <td style="padding:12px 0 0 0;font-size:14px;line-height:1.5;color:#22262b;"><strong style="color:#b91c1c;">Choose your alerts.</strong> You decide what reaches your inbox. In your account settings, pick alerts such as new papers on specific topics or visits to your region. <a href="{{ urls.login }}" style="text-decoration:underline;color:#22262b;font-weight:bold;">Log in to set alerts &rarr;</a></td>
               </tr>
             </table>
           </td>
@@ -125,7 +124,7 @@
           <td valign="middle" style="vertical-align:middle;padding:16px 20px;">
             <div style="font-family:Arial,Helvetica,sans-serif;font-size:19px;color:#b91c1c;padding-bottom:6px;">{{ issue.next_title }}</div>
             <p style="margin:0 0 8px 0;font-size:14px;line-height:1.5;color:#22262b;">{{ issue.next_body }}</p>
-            <p style="margin:0;font-size:14px;line-height:1.5;color:#22262b;">{{ issue.next_note }} <a href="{{ urls.membership }}" style="color:#22262b;font-weight:bold;">Apply here &rarr;</a></p>
+            <p style="margin:0;font-size:14px;line-height:1.5;color:#22262b;">{{ issue.next_note }} <a href="{{ urls.membership }}" style="text-decoration:underline;color:#22262b;font-weight:bold;">Apply here &rarr;</a></p>
           </td>
         </tr>
       </table>
@@ -138,16 +137,21 @@
     <td style="padding:22px 32px 26px 32px;text-align:center;">
       <h3 style="margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:normal;color:#b91c1c;">Help us grow</h3>
       <p style="margin:0 0 8px 0;font-size:14px;line-height:1.5;">The Hub is only as useful as its community. Please pass the word along and invite colleagues and students to join.</p>
-      <p style="margin:0;font-size:14px;"><a href="{{ urls.membership }}" style="color:#22262b;font-weight:bold;">Invite others to apply &rarr;</a></p>
+      <p style="margin:0;font-size:14px;"><a href="{{ urls.membership }}" style="text-decoration:underline;color:#22262b;font-weight:bold;">Invite others to apply &rarr;</a></p>
     </td>
   </tr>
 
   <!-- Footer -->
   <tr>
     <td style="padding:16px 32px;background:#f4f5f8;border-top:1px solid #e3e6eb;font-size:12px;line-height:1.5;color:#5b6370;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td valign="middle" style="vertical-align:middle;font-size:12px;line-height:1.5;color:#5b6370;">
       <strong style="color:#1d2b44;">The Labor Hub Team</strong> &middot; Cornell ILR<br>
-      {% postal_address %}<br>
-      <a href="{{ site_url }}/" style="color:#5b6370;">{{ site_url }}</a> &middot; <a href="{{ urls.contact }}" style="color:#5b6370;">Contact us</a> &middot; <a href="{{ urls.faq }}" style="color:#5b6370;">FAQ</a> &middot; <a href="{{ urls.settings }}" style="color:#5b6370;">Manage preferences</a> &middot; <unsubscribe style="color:#5b6370;text-decoration:underline;">Unsubscribe</unsubscribe>
+          {% postal_address %}<br>
+          <a href="{{ site_url }}/" style="text-decoration:underline;color:#5b6370;">{{ site_url }}</a> &middot; <a href="{{ urls.contact }}" style="text-decoration:underline;color:#5b6370;">Contact us</a> &middot; <a href="{{ urls.faq }}" style="text-decoration:underline;color:#5b6370;">FAQ</a> &middot; <a href="{{ urls.settings }}" style="text-decoration:underline;color:#5b6370;">Manage preferences</a> &middot; <unsubscribe style="color:#5b6370;text-decoration:underline;">Unsubscribe</unsubscribe>
+        </td>
+        <td valign="middle" align="right" width="190" style="vertical-align:middle;text-align:right;padding-left:16px;"><a href="{{ site_url }}/"><img src="{{ logo_src }}" alt="Cornell ILR School" height="75" style="display:inline-block;height:75px;width:auto;border:0;"></a></td>
+      </tr></table>
     </td>
   </tr>
 

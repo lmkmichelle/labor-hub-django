@@ -104,6 +104,12 @@ def process_publication_form(request, form):
     if publication.pk is None and request.user.is_authenticated:
         publication.submitted_by = request.user
 
+    if form.advisor_changed:
+        # The previous advisor's answer is not the new advisor's.
+        publication.jm_advisor_acknowledged = None
+        publication.jm_advisor_responded_at = None
+        publication.jm_advisor_reminded_at = None
+
     publication.save()
     form.discard_replaced_files(publication)
 
@@ -115,7 +121,11 @@ def process_publication_form(request, form):
     # just always re-run it rather than try to detect which fields changed --
     # an editor changing the title/authors on an already-approved paper must
     # not leave a stale cover behind.
-    publication.rebuild_covered_pdf()
+    # shortcut: with a changed advisor on a published paper the cover is left alone, so the
+    # old advisor stays on the title page until the new one confirms; a title or author
+    # edit saved in the same step waits for that too.
+    if not (form.advisor_changed and publication.status == 'approved'):
+        publication.rebuild_covered_pdf()
 
     return publication
 

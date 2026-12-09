@@ -4,8 +4,8 @@ from django.core.mail import EmailMultiAlternatives
 from core.email import attach_logo, cm_headers, default_reply_to
 from django.core.paginator import Paginator
 from django.db import connection
-from django.db.models import Count, Q
-from django.db.models.functions import Lower
+from django.db.models import Count, F, Q
+from django.db.models.functions import Coalesce, Lower
 from django.http import Http404, HttpResponse, JsonResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -548,8 +548,19 @@ def publications_list(request):
     }.get(paper_type, 'Research Papers')
 
     sort = request.GET.get('sort', 'newest')
+    # Within one series (a type filter) newest / oldest go by paper number; a revision
+    # sorts with its original's number, above it when newest first. The mixed list
+    # ("All papers") goes by date submitted instead: the two series' numbers don't
+    # compare, and number order would push every job market paper past page 1.
+    by_number = bool(paper_type)
+    numbered = publications.annotate(_number=Coalesce(
+        'discussion_paper_number', 'job_market_paper_number',
+        'revision_of__discussion_paper_number', 'revision_of__job_market_paper_number'))
     if sort == 'oldest':
-        publications = publications.order_by('applied_at', 'id')
+        publications = numbered.order_by(
+            F('_number').asc(nulls_last=True),
+            F('revision_number').asc(nulls_first=True), 'id'
+        ) if by_number else publications.order_by('applied_at', 'id')
     elif sort == 'title':
         publications = publications.order_by(Lower('title'), 'id')
     elif sort == 'downloads' and request.user.is_staff:
@@ -560,7 +571,10 @@ def publications_list(request):
         publications = publications.order_by('-download_count', '-applied_at', '-id')
     else:
         sort = 'newest'
-        publications = publications.order_by('-applied_at', '-id')
+        publications = numbered.order_by(
+            F('_number').desc(nulls_last=True),
+            F('revision_number').desc(nulls_last=True), '-id'
+        ) if by_number else publications.order_by('-applied_at', '-id')
 
     paginator = Paginator(publications, 12)
     page_number = request.GET.get('page')
