@@ -61,6 +61,7 @@ _NAV_SECTIONS = (
                        "/seminars/", "/special-issues/")),
     ("papers", ("/publications/",)),
     ("scholars", ("/researchers/", "/fellows/", "/scholars/")),
+    ("newsletter", ("/newsletter/",)),
     ("contact", ("/contact/",)),
 )
 

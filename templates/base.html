@@ -199,6 +199,10 @@
                     </div>
                   </li>
                   <li>
+                    <a href="{% url 'newsletter' %}"
+                       class="nav-link {% if nav_section == 'newsletter' %}text-red-700{% endif %}">Newsletter</a>
+                  </li>
+                  <li>
                     <a href="{% url 'contact' %}"
                        class="nav-link whitespace-nowrap {% if nav_section == 'contact' %}text-red-700{% endif %}">Contact Us</a>
                   </li>

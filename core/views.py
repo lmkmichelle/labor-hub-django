@@ -1,3 +1,5 @@
+import re
+
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 
@@ -16,6 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
 from django.views.decorators.cache import cache_control
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.generic import DeleteView, ListView, TemplateView
 
@@ -631,3 +634,33 @@ def campaign_snapshot(request, token, ext):
     )
     response['X-Robots-Tag'] = 'noindex'
     return response
+
+
+_EMAIL_ONLY = re.compile(r"<!--email-only-->.*?<!--/email-only-->", re.S)
+
+
+@xframe_options_sameorigin
+@require_GET
+def newsletter_issue(request, token):
+    """A sent issue as a web page: the stored email without its email-only parts (the
+    "view in your browser" line and Campaign Monitor's unsubscribe tag)."""
+    from core.models import EmailCampaign
+    kinds = [EmailCampaign.Kind.NEWSLETTER, EmailCampaign.Kind.NEWSLETTER_MONTHLY]
+    campaign = EmailCampaign.objects.filter(
+        token=token, kind__in=kinds, status=EmailCampaign.Status.SENT).first()
+    if campaign is None:
+        raise Http404
+    return HttpResponse(_EMAIL_ONLY.sub("", campaign.html), content_type="text/html; charset=utf-8")
+
+
+def newsletter(request):
+    """The newest sent weekly issue, with a sign-up note above it and past issues below."""
+    from core.models import EmailCampaign
+    sent = EmailCampaign.objects.filter(
+        kind__in=[EmailCampaign.Kind.NEWSLETTER, EmailCampaign.Kind.NEWSLETTER_MONTHLY],
+        status=EmailCampaign.Status.SENT).order_by("-sent_at", "-created_at")
+    latest = sent.filter(kind=EmailCampaign.Kind.NEWSLETTER).first()
+    return render(request, "core/newsletter.html", {
+        "latest": latest,
+        "past": sent.exclude(pk=latest.pk)[:24] if latest else sent[:24],
+    })

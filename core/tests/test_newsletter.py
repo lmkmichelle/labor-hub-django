@@ -4,6 +4,7 @@ from unittest import mock
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 
 from core.models import EmailCampaign
@@ -275,3 +276,57 @@ class JobMarketPapersBoxTests(TestCase):
         self.assertIn("Welcome to", html)
         self.assertIn("Job Market Papers</div>", html)
         self.assertNotIn("Coming", html)
+
+
+class NewsletterPageTests(TestCase):
+    """The public Newsletter page and the "view in your browser" link."""
+
+    def sent(self, kind="weekly", subject="Issue", html="<p>body</p>", **kw):
+        from core.models import EmailCampaign
+        return EmailCampaign.objects.create(
+            kind=EmailCampaign.Kind.NEWSLETTER if kind == "weekly" else EmailCampaign.Kind.NEWSLETTER_MONTHLY,
+            subject=subject, html=html, text="t", period_start=timezone.now(),
+            period_end=timezone.now(), status=EmailCampaign.Status.SENT,
+            sent_at=timezone.now(), **kw)
+
+    def test_new_issue_links_to_its_own_web_page_at_the_top(self):
+        from core.newsletter import create_newsletter_campaign
+        campaign = create_newsletter_campaign()
+        url = reverse("newsletter_issue", kwargs={"token": campaign.token})
+        self.assertIn(url, campaign.html)
+        self.assertIn("View it in your browser", campaign.html)
+        self.assertTrue(campaign.text.startswith("View in your browser:"))
+
+    def test_the_web_page_drops_the_email_only_parts(self):
+        campaign = self.sent(html="a<!--email-only-->VIEW<unsubscribe>x</unsubscribe><!--/email-only-->b")
+        page = self.client.get(reverse("newsletter_issue", kwargs={"token": campaign.token}))
+        self.assertEqual(page.content.decode(), "ab")
+
+    def test_unsent_or_unknown_issues_are_not_public(self):
+        from core.models import EmailCampaign
+        draft = self.sent()
+        EmailCampaign.objects.filter(pk=draft.pk).update(status=EmailCampaign.Status.PREPARED)
+        self.assertEqual(self.client.get(
+            reverse("newsletter_issue", kwargs={"token": draft.token})).status_code, 404)
+        self.assertEqual(self.client.get(
+            reverse("newsletter_issue", kwargs={"token": "nope"})).status_code, 404)
+
+    def test_page_shows_signup_note_latest_weekly_and_past_issues(self):
+        old = self.sent(subject="Old weekly")
+        monthly = self.sent(kind="monthly", subject="A monthly")
+        latest = self.sent(subject="Newest weekly")
+        page = self.client.get(reverse("newsletter"))
+        self.assertContains(page, "Not a member?")
+        self.assertContains(page, reverse("newsletter_issue", kwargs={"token": latest.token}))
+        self.assertContains(page, "Old weekly")
+        self.assertContains(page, "A monthly")
+        self.assertEqual(page.context["latest"], latest)
+        self.assertNotIn(latest, page.context["past"])
+        self.assertIn(monthly, page.context["past"])
+        self.assertIn(old, page.context["past"])
+
+    def test_page_works_with_no_issues_and_hides_signup_note_when_signed_in(self):
+        self.assertContains(self.client.get(reverse("newsletter")), "No newsletter has been sent yet")
+        from accounts.tests.test_alerts import make_user
+        self.client.force_login(make_user(email="m@example.org"))
+        self.assertNotContains(self.client.get(reverse("newsletter")), "Not a member?")
