@@ -3,6 +3,8 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView
 from django.contrib.auth.decorators import login_required
+from django.core import signing
+from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db.models import Case, IntegerField, Q, When
 from django.http import FileResponse, Http404, JsonResponse
@@ -12,7 +14,10 @@ from django.views import View
 from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import CreateView, UpdateView, ListView
 
+from django.utils import timezone
+
 from core.constants import COUNTRY_CHOICES, RECOMMENDED_KEYWORDS
+from core.links import absolute_url
 from core.models import ApprovalStatus
 from events.models import Event
 from jobs.models import Job
@@ -22,10 +27,11 @@ from accounts.utils import process_avatar
 from publications.utils import handle_keywords
 from .alerts import read_unsubscribe_token as read_alert_unsubscribe_token
 from .unsubscribe import read_newsletter_unsubscribe_token
-from .emails import send_advisor_review_email, send_application_submitted_email
-from .forms import UpdateProfileForm, UpdateUserForm, CustomLoginForm, BaseApplicationForm, ResearcherApplicationForm, \
+from .emails import send_advisor_review_email, send_application_submitted_email, \
+    send_newsletter_confirmation_email
+from .forms import NewsletterSignupForm, UpdateProfileForm, UpdateUserForm, CustomLoginForm, BaseApplicationForm, ResearcherApplicationForm, \
     StudentApplicationForm, EmailPreferencesForm, AlertPreferencesForm
-from .models import CustomUser, Profile, ResearchPaper, UserApplication
+from .models import CustomUser, Profile, ResearchPaper, Subscriber, UserApplication
 
 
 class BaseApplicationView(CreateView):
@@ -385,3 +391,46 @@ def alerts_unsubscribe(request, token):
         return render(request, "accounts/alerts_unsubscribe.html", {"success": True})
 
     return render(request, "accounts/alerts_unsubscribe.html", {"success": False})
+
+
+NEWSLETTER_CONFIRM_SALT = "accounts.newsletter.confirm"
+NEWSLETTER_CONFIRM_MAX_AGE = 7 * 24 * 3600
+NEWSLETTER_SIGNUP_COOLDOWN = 10 * 60  # seconds between emails to the same address
+
+
+def newsletter_subscribe(request):
+    """Public sign-up for the newsletter without an account. Nothing is stored until the
+    person confirms from the emailed link (the choices travel in the signed link)."""
+    form = NewsletterSignupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        # Same page for every outcome (spam, member, throttled), so it reveals nothing.
+        if not data["website"] and cache.add(f"newsletter-signup:{data['email']}",
+                                             1, NEWSLETTER_SIGNUP_COOLDOWN):
+            if CustomUser.objects.filter(email__iexact=data["email"]).exists():
+                send_newsletter_confirmation_email(data["email"], data["name"])
+            else:
+                token = signing.dumps(
+                    {"e": data["email"], "n": data["name"], "w": data["weekly"], "m": data["monthly"]},
+                    salt=NEWSLETTER_CONFIRM_SALT)
+                send_newsletter_confirmation_email(
+                    data["email"], data["name"],
+                    absolute_url(reverse("newsletter_confirm", kwargs={"token": token})))
+        return render(request, "accounts/newsletter_subscribe_sent.html", {"email": data["email"]})
+    return render(request, "accounts/newsletter_subscribe.html", {"form": form})
+
+
+def newsletter_confirm(request, token):
+    """The emailed link. GET only shows a button: mail scanners open links, and must not
+    be able to subscribe someone. POST creates (or updates) the subscriber."""
+    try:
+        data = signing.loads(token, salt=NEWSLETTER_CONFIRM_SALT, max_age=NEWSLETTER_CONFIRM_MAX_AGE)
+    except signing.BadSignature:
+        return render(request, "accounts/newsletter_confirm.html", {"valid": False})
+    if request.method == "POST":
+        sub, _ = Subscriber.objects.get_or_create(email=data["e"], defaults={"name": data["n"]})
+        sub.name, sub.weekly, sub.monthly = data["n"], data["w"], data["m"]
+        sub.confirmed_at = timezone.now()
+        sub.save()
+        return render(request, "accounts/newsletter_confirm.html", {"valid": True, "done": True})
+    return render(request, "accounts/newsletter_confirm.html", {"valid": True, "email": data["e"]})

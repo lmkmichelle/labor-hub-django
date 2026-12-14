@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Check your email{% endblock title %}
+
+{% block content %}
+  <article class="format lg:format-lg max-w-none">
+    <h2 class="title">Check your email</h2>
+    <p>
+      If {{ email }} can receive our email, a message is on its way with a link to
+      confirm your subscription. The link works for 7 days. Nothing is sent to you
+      until you confirm.
+    </p>
+  </article>
+{% endblock content %}

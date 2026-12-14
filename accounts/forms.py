@@ -599,3 +599,26 @@ class AlertPreferencesForm(forms.ModelForm):
                 wanted.append(pk)
         existing = set(University.objects.filter(pk__in=wanted).values_list('pk', flat=True))
         return [pk for pk in wanted if pk in existing]
+
+
+class NewsletterSignupForm(forms.Form):
+    """Newsletter sign-up for people without an account: name, email and which issues.
+
+    The hidden ``website`` field is a honeypot: real visitors never see it, so a
+    value means a bot (the view then pretends it worked)."""
+
+    name = forms.CharField(label="Name", max_length=150)
+    email = forms.EmailField(label="Email")
+    weekly = forms.BooleanField(label="Weekly newsletter", required=False, initial=True)
+    monthly = forms.BooleanField(label="Monthly newsletter", required=False)
+    website = forms.CharField(
+        required=False, widget=forms.TextInput(attrs={'tabindex': '-1', 'autocomplete': 'off'}))
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+    def clean(self):
+        data = super().clean()
+        if not (data.get("weekly") or data.get("monthly")) and not self.errors:
+            raise forms.ValidationError("Choose the weekly newsletter, the monthly newsletter, or both.")
+        return data

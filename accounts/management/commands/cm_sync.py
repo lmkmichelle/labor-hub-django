@@ -9,7 +9,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from accounts import cm_sync
-from accounts.models import Profile
+from accounts.models import Profile, Subscriber
 from core import cm_lists
 
 
@@ -37,6 +37,14 @@ class Command(BaseCommand):
                 skipped += 1
                 continue
             if options["dry_run"] or cm_sync.sync_profile(profile, force=options["force"]):
+                synced += 1
+            else:
+                skipped += 1
+        for sub in Subscriber.objects.iterator():
+            stale = sub.cm_synced_state != cm_sync.state_hash(cm_sync.subscriber_state(sub))
+            if not (stale or options["force"]):
+                skipped += 1
+            elif options["dry_run"] or cm_sync.sync_subscriber(sub, force=options["force"]):
                 synced += 1
             else:
                 skipped += 1

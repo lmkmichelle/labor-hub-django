@@ -24,6 +24,7 @@ class FakeSetupClient:
         self.lists_by_name = dict(lists or {})
         self.fields = {}
         self.segment_titles = []
+        self.rules = {}
         self.hooks = []
         self.opted_out = list(unsubscribed)
         self.fail_unsubscribed = fail_unsubscribed
@@ -48,7 +49,11 @@ class FakeSetupClient:
 
     def create_segment(self, list_id, title, rules):
         self.segment_titles.append(title)
+        self.rules[title] = rules
         return title
+
+    def update_segment(self, segment_id, title, rules):
+        self.rules[title] = rules
 
     def webhooks(self, list_id):
         return [h for h in self.hooks if h["ListID"] == list_id]

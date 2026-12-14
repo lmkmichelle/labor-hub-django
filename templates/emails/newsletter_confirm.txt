@@ -1,0 +1,17 @@
+Hi {{ name }},
+{% if confirm_url %}
+Someone (hopefully you) asked to receive the Labor Hub newsletter at this address. Please confirm to start receiving it:
+
+{{ confirm_url }}
+
+The link works for 7 days. If this was not you, ignore this email and nothing will be sent.
+{% else %}
+This address already belongs to a Labor Hub account, so you can choose your newsletter and alerts in your settings:
+
+{{ settings_url }}
+
+If this was not you, ignore this email.
+{% endif %}
+--
+The Labor Hub team
+{{ site_url }}

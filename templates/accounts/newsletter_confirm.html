@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm your subscription{% endblock title %}
+
+{% block content %}
+  <article class="format lg:format-lg max-w-none">
+    {% if not valid %}
+      <h2 class="title">Link expired or invalid</h2>
+      <p>This confirmation link no longer works. <a href="{% url 'newsletter_subscribe' %}">Sign up again</a> to get a new one.</p>
+    {% elif done %}
+      <h2 class="title">You are subscribed</h2>
+      <p>Thank you. Your first issue will arrive with the next newsletter. Every issue has an unsubscribe link.</p>
+    {% else %}
+      <h2 class="title">Confirm your subscription</h2>
+      <p>Subscribe {{ email }} to the Labor Hub newsletter?</p>
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn-primary">Yes, subscribe me</button>
+      </form>
+    {% endif %}
+  </article>
+{% endblock content %}

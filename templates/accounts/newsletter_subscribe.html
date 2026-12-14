@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load form_tags %}
+
+{% block title %}Subscribe to the newsletter{% endblock title %}
+
+{% block content %}
+  <article class="format lg:format-lg max-w-none mb-6">
+    <h2 class="title">Subscribe to the newsletter</h2>
+    <p>
+      Not a member? Sign up to receive our newsletter, which includes new papers,
+      job postings, events, and special issues. We will email you a link to confirm,
+      and every issue has an unsubscribe link.
+    </p>
+  </article>
+
+  <form method="post">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50"
+           role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    {% render_field form.name %}
+    {% render_field form.email %}
+
+    <fieldset class="mb-6">
+      <legend class="form-label">Which newsletters would you like?</legend>
+      {% for field in form.visible_fields %}
+        {% if field.name == "weekly" or field.name == "monthly" %}
+          <div class="flex items-center mb-2">
+            <input type="checkbox"
+                   name="{{ field.name }}"
+                   id="{{ field.id_for_label }}"
+                   {% if field.value %}checked{% endif %}
+                   class="w-4 h-4 text-brand bg-gray-100 border-gray-300 rounded focus:ring-brand focus:ring-2">
+            <label for="{{ field.id_for_label }}" class="ms-2 text-sm font-medium text-heading">{{ field.label }}</label>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </fieldset>
+
+    {# Honeypot: hidden from people, tempting to bots. #}
+    <div class="hidden" aria-hidden="true">
+      <label for="{{ form.website.id_for_label }}">Website</label>
+      {{ form.website }}
+    </div>
+
+    <button type="submit" class="btn-primary">Subscribe</button>
+  </form>
+{% endblock content %}

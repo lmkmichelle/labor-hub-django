@@ -145,3 +145,51 @@ def queue_sync(profile):
     if profile.cm_synced_state == state_hash(desired_state(profile)):
         return
     transaction.on_commit(lambda: sync_profile(profile))
+
+
+def subscriber_state(subscriber):
+    return {"email": subscriber.email, "name": subscriber.name,
+            "frequency": subscriber.frequency}
+
+
+def sync_subscriber(subscriber, client=None, force=False):
+    """Push a non-member subscriber to the newsletter list (or off it when both boxes
+    are cleared). Same contract as ``sync_profile``: never raises, the nightly
+    ``cm_sync`` retries a failure."""
+    if not is_configured() or not cm_lists.provisioned():
+        return False
+    state = subscriber_state(subscriber)
+    new_hash = state_hash(state)
+    if not force and subscriber.cm_synced_state == new_hash:
+        return False
+    list_id = cm_lists.list_id(cm_lists.NEWSLETTER)
+    try:
+        client = client or CampaignMonitorClient()
+        if state["frequency"]:
+            client.upsert_subscriber(list_id, state["email"], state["name"],
+                                     {NEWSLETTER_FIELD: state["frequency"]}, resubscribe=True)
+        else:
+            _unsubscribe_quietly(client, list_id, state["email"])
+    except CampaignMonitorError:
+        logger.exception("Campaign Monitor sync failed for subscriber %s", subscriber.pk)
+        return False
+    type(subscriber).objects.filter(pk=subscriber.pk).update(cm_synced_state=new_hash)
+    subscriber.cm_synced_state = new_hash
+    return True
+
+
+def queue_subscriber_sync(subscriber):
+    if not is_configured() or not cm_lists.provisioned():
+        return
+    if subscriber.cm_synced_state != state_hash(subscriber_state(subscriber)):
+        transaction.on_commit(lambda: sync_subscriber(subscriber))
+
+
+def remove_subscriber(email):
+    """Take a deleted subscriber's address off the newsletter list."""
+    if not is_configured() or not cm_lists.provisioned():
+        return
+    try:
+        _unsubscribe_quietly(CampaignMonitorClient(), cm_lists.list_id(cm_lists.NEWSLETTER), email)
+    except CampaignMonitorError:
+        logger.exception("Campaign Monitor removal failed for %s", email)
