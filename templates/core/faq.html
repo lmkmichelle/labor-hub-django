@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}FAQ{% endblock title %}
 
@@ -9,6 +10,15 @@
       Commonly asked questions about the platform. Can't find your answer?
       <a href="{% url 'contact' %}">Get in touch</a>.
     </p>
+
+    <p class="font-medium">New to the Labor Hub? Watch a one-minute tour of the site.</p>
+    <video controls
+           preload="metadata"
+           playsinline
+           class="w-full rounded-lg border border-default">
+      <source src="{% static 'videos/labor-hub-walkthrough.mp4' %}" type="video/mp4">
+      <a href="{% static 'videos/labor-hub-walkthrough.mp4' %}">Download the walkthrough video</a>.
+    </video>
 
     <h4 id="applications" class="faq-section">Applications and accounts</h4>
     <details class="faq-item">
