@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Newsletter{% endblock title %}
+
+{% block content %}
+  <article class="format lg:format-lg max-w-none mb-6">
+    <h2 class="title">Newsletter</h2>
+    {% if not user.is_authenticated %}
+      <div class="p-4 mb-4 rounded-lg bg-neutral-secondary-soft border border-default">
+        <p class="m-0">
+          <strong>Not a member?</strong> Sign up to receive our newsletter, which includes new
+          papers, job postings, events, and special issues.
+          <a href="{% url 'newsletter_subscribe' %}">Subscribe to the newsletter</a>.
+        </p>
+      </div>
+    {% endif %}
+  </article>
+
+  {% if latest %}
+    <p class="mb-2 text-sm text-body">
+      {{ latest.subject }}, sent {{ latest.sent_at|default:latest.created_at|date:"F j, Y" }}
+    </p>
+    <iframe src="{% url 'newsletter_issue' latest.token %}"
+            title="{{ latest.subject }}"
+            class="w-full h-[900px] border border-default rounded-lg bg-white"
+            onload="try{this.style.height=this.contentDocument.documentElement.scrollHeight+'px'}catch(e){}"></iframe>
+  {% else %}
+    <p>No newsletter has been sent yet.</p>
+  {% endif %}
+
+  {% if past %}
+    <h3 class="mt-8 mb-2 text-lg font-semibold">Past issues</h3>
+    <ul class="list-disc ms-6">
+      {% for issue in past %}
+        <li>
+          <a href="{% url 'newsletter_issue' issue.token %}">{{ issue.subject }}</a>
+          <span class="text-sm text-body">, {{ issue.sent_at|default:issue.created_at|date:"F j, Y" }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock content %}

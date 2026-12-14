@@ -1,4 +1,6 @@
-{{ subject }} - {{ issue_date|date:"F j, Y" }}
+{% if view_url %}View in your browser: {{ view_url }}
+
+{% endif %}{{ subject }} - {{ issue_date|date:"F j, Y" }}
 
 {% if first_issue %}{{ issue.welcome }}{% else %}{{ this_period }} in the Labor Hub: new announcements, upcoming deadlines{% if job_market_papers %}, the most downloaded new papers and a list of all Job Market Papers we have received so far{% else %} and the most downloaded new papers{% endif %}. Wishing you a great {% if monthly %}month{% else %}week{% endif %}!
 

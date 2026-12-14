@@ -10,6 +10,7 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef0f3;">
 <tr><td align="center" style="padding:24px 12px;">
 
+{% if view_url %}<!--email-only--><table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0" style="width:680px;max-width:680px;"><tr><td align="center" style="padding:0 0 10px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#5b6370;">Trouble reading this email? <a href="{{ view_url }}" style="color:#5b6370;text-decoration:underline;">View it in your browser</a></td></tr></table><!--/email-only-->{% endif %}
 <table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0" style="width:680px;max-width:680px;background:#ffffff;border:1px solid #d9dde3;font-family:Arial,Helvetica,sans-serif;color:#22262b;">
 
   <!-- Header -->
@@ -147,7 +148,7 @@
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td valign="middle" style="vertical-align:middle;font-size:12px;line-height:1.5;color:#5b6370;">
       <strong style="color:#1d2b44;">The Labor Hub Team</strong> &middot; Cornell ILR<br>
-          <a href="{{ site_url }}/" style="text-decoration:underline;color:#5b6370;">{{ site_url }}</a> &middot; <a href="{{ urls.contact }}" style="text-decoration:underline;color:#5b6370;">Contact us</a> &middot; <a href="{{ urls.faq }}" style="text-decoration:underline;color:#5b6370;">FAQ</a> &middot; <a href="{{ urls.settings }}" style="text-decoration:underline;color:#5b6370;">Manage preferences</a> &middot; <unsubscribe style="color:#5b6370;text-decoration:underline;">Unsubscribe</unsubscribe>
+          <a href="{{ site_url }}/" style="text-decoration:underline;color:#5b6370;">{{ site_url }}</a> &middot; <a href="{{ urls.contact }}" style="text-decoration:underline;color:#5b6370;">Contact us</a> &middot; <a href="{{ urls.faq }}" style="text-decoration:underline;color:#5b6370;">FAQ</a> &middot; <a href="{{ urls.settings }}" style="text-decoration:underline;color:#5b6370;">Manage preferences</a><!--email-only--> &middot; <unsubscribe style="color:#5b6370;text-decoration:underline;">Unsubscribe</unsubscribe><!--/email-only-->
         </td>
         <td valign="middle" align="right" width="190" style="vertical-align:middle;text-align:right;padding-left:16px;"><a href="{{ site_url }}/"><img src="{{ logo_src }}" alt="Cornell ILR School" height="75" style="display:inline-block;height:75px;width:auto;border:0;"></a></td>
       </tr></table>

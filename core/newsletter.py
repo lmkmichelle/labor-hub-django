@@ -245,8 +245,12 @@ def create_newsletter_campaign(kind=WEEKLY, now=None, only_if_content=False):
     context = newsletter_context(kind, now)
     if only_if_content and not has_content(context):
         return None
-    html, text = render_newsletter(context)
-    return EmailCampaign.objects.create(
-        kind=KINDS[kind]["campaign_kind"], subject=context["subject"],
-        html=html, text=text, period_start=context["since"], period_end=now,
+    # Saved first: the "view in your browser" link at the top needs the stored issue's token.
+    campaign = EmailCampaign.objects.create(
+        kind=KINDS[kind]["campaign_kind"], subject=context["subject"], html="", text="",
+        period_start=context["since"], period_end=now,
     )
+    context["view_url"] = absolute_url(reverse("newsletter_issue", kwargs={"token": campaign.token}))
+    campaign.html, campaign.text = render_newsletter(context)
+    campaign.save(update_fields=["html", "text"])
+    return campaign
