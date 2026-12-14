@@ -15,13 +15,18 @@ from django.views.decorators.http import require_POST
 
 from accounts import cm_sync
 from core import cm_lists
-from accounts.models import Profile
+from accounts.models import Profile, Subscriber
 
 
 def _deactivate(list_id, email):
     profiles = Profile.objects.filter(user__email__iexact=email)
     if list_id == cm_lists.list_id(cm_lists.NEWSLETTER):
         profiles.update(newsletter_frequency=Profile.NewsletterFrequency.OFF)
+        # Non-member subscribers too: both boxes off; CM already holds that state.
+        for sub in Subscriber.objects.filter(email__iexact=email):
+            sub.weekly = sub.monthly = False
+            sub.cm_synced_state = cm_sync.state_hash(cm_sync.subscriber_state(sub))
+            sub.save(update_fields=["weekly", "monthly", "cm_synced_state"])
     elif list_id == cm_lists.list_id(cm_lists.ALERTS):
         profiles.update(alert_topics=[], alert_countries=[], alert_universities=[])
     else:

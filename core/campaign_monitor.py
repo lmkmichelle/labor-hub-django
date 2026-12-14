@@ -138,6 +138,16 @@ class CampaignMonitorClient:
             ],
         })
 
+    def update_segment(self, segment_id, title, rule_groups):
+        """Replace a segment's rules (same ``rule_groups`` shape as ``create_segment``)."""
+        return self._request("PUT", f"segments/{segment_id}.json", {
+            "Title": title,
+            "RuleGroups": [
+                {"Rules": [{"RuleType": rt, "Clause": clause} for rt, clause in group]}
+                for group in rule_groups
+            ],
+        })
+
     def segments(self, list_id):
         return self._request("GET", f"lists/{list_id}/segments.json")
 

@@ -15,7 +15,8 @@ from .forms import LaborHubPasswordResetForm
 from .cm_webhook import cm_webhook
 from .views import ProfileView, EditProfileView, CustomLoginView, ApplicationSubmittedView, ResearcherApplicationView, \
     StudentApplicationView, SettingsView, newsletter_unsubscribe, alerts_unsubscribe, AdviseeApplicationsView, \
-    advisee_approve, advisee_reject, advisee_paper, advisee_undo_reject
+    advisee_approve, advisee_reject, advisee_paper, advisee_undo_reject, \
+    newsletter_subscribe, newsletter_confirm
 
 urlpatterns = [
     path('profile/', ProfileView.as_view(), name='profile'),
@@ -27,6 +28,8 @@ urlpatterns = [
     path('accounts/advisees/<int:pk>/approve/', advisee_approve, name='advisee_approve'),
     path('accounts/advisees/<int:pk>/reject/', advisee_reject, name='advisee_reject'),
     path('accounts/advisees/<int:pk>/undo-reject/', advisee_undo_reject, name='advisee_undo_reject'),
+    path('newsletter/subscribe/', newsletter_subscribe, name='newsletter_subscribe'),
+    path('newsletter/confirm/<str:token>/', newsletter_confirm, name='newsletter_confirm'),
     path('cm/webhook/<str:secret>/', cm_webhook, name='cm_webhook'),
     path('accounts/newsletter/unsubscribe/<str:token>/', newsletter_unsubscribe, name='newsletter_unsubscribe'),
     # Links in emails sent before the rename still point here.

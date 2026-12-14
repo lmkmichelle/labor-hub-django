@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.html import format_html
 
-from .models import Profile, CustomUser, UserApplication, ResearchPaper
+from .models import Profile, CustomUser, UserApplication, ResearchPaper, Subscriber
 
 
 # Colours mirror the site's .pill-* roles (accent red for students). Inline
@@ -292,3 +292,17 @@ class UserApplicationAdmin(admin.ModelAdmin):
 
 admin.site.register(CustomUser, UserAdmin)
 admin.site.register(Profile)
+
+
+@admin.register(Subscriber)
+class SubscriberAdmin(admin.ModelAdmin):
+    """People who get the newsletter without an account. They add themselves (and
+    confirm by email), so there is no add form here."""
+    list_display = ('name', 'email', 'weekly', 'monthly', 'confirmed_at')
+    list_filter = ('weekly', 'monthly')
+    search_fields = ('name', 'email')
+    readonly_fields = ('confirmed_at', 'created_at')
+    fields = ('name', 'email', 'weekly', 'monthly', 'confirmed_at', 'created_at')
+
+    def has_add_permission(self, request):
+        return False

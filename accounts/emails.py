@@ -232,3 +232,26 @@ def send_student_deactivation_warning(user, deactivation_date, fail_silently=Tru
     message.attach_alternative(html_body, "text/html")
     attach_logo(message)
     return message.send(fail_silently=fail_silently)
+
+
+def send_newsletter_confirmation_email(email, name, confirm_url=None, fail_silently=True):
+    """The double opt-in email for a non-member newsletter sign-up. Without
+    ``confirm_url`` the address already belongs to a member, who is pointed to
+    their settings instead (nothing is created, and the page never says which)."""
+    context = {
+        "name": name, "confirm_url": confirm_url,
+        "settings_url": _absolute_url(reverse("settings")),
+        "site_url": settings.SITE_URL.rstrip("/"),
+    }
+    message = EmailMultiAlternatives(
+        "Confirm your Labor Hub newsletter subscription" if confirm_url
+        else "Your Labor Hub newsletter settings",
+        render_to_string("emails/newsletter_confirm.txt", context),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[email],
+        reply_to=default_reply_to(),
+        headers=cm_headers(),
+    )
+    message.attach_alternative(render_to_string("emails/newsletter_confirm.html", context), "text/html")
+    attach_logo(message)
+    message.send(fail_silently=fail_silently)

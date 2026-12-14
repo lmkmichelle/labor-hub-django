@@ -515,3 +515,36 @@ class ResearchPaper(models.Model):
 
     def __str__(self):
         return f"Research paper for {self.application.email}"
+
+
+class Subscriber(models.Model):
+    """Someone who receives the newsletter without being a member (no account).
+
+    Created only after they confirm from the email we send, so every row has
+    ``confirmed_at``. They unsubscribe through Campaign Monitor's link in each issue
+    (the webhook clears both boxes); the row stays as the record of consent."""
+
+    email = models.EmailField(unique=True)
+    name = models.CharField(max_length=150)
+    weekly = models.BooleanField(default=False)
+    monthly = models.BooleanField(default=False)
+    confirmed_at = models.DateTimeField(default=timezone.now)
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Hash of what we last pushed to Campaign Monitor (see accounts.cm_sync).
+    cm_synced_state = models.CharField(max_length=64, blank=True, editable=False)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.name} <{self.email}>"
+
+    def save(self, *args, **kwargs):
+        self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
+
+    @property
+    def frequency(self):
+        """The newsletter field value in Campaign Monitor: 'weekly', 'monthly',
+        'weekly,monthly' or '' (neither)."""
+        return ",".join(k for k, on in (("weekly", self.weekly), ("monthly", self.monthly)) if on)

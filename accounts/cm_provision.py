@@ -40,11 +40,15 @@ def _ensure_list(client, key, fields, say):
 
 
 def _ensure_segments(client, newsletter_id, say):
-    existing = {s["Title"] for s in client.segments(newsletter_id)}
+    """The weekly/monthly segments match with CONTAINS, because a non-member can ask for
+    both ('weekly,monthly'). Existing segments are rewritten, so deploys migrate them."""
+    existing = {s["Title"]: s["SegmentID"] for s in client.segments(newsletter_id)}
     for frequency, title in campaigns.NEWSLETTER_SEGMENTS.items():
-        if title not in existing:
-            client.create_segment(
-                newsletter_id, title, [[(f"[{cm_sync.NEWSLETTER_FIELD}]", f"EQUALS {frequency}")]])
+        rules = [[(f"[{cm_sync.NEWSLETTER_FIELD}]", f"CONTAINS {frequency}")]]
+        if title in existing:
+            client.update_segment(existing[title], title, rules)
+        else:
+            client.create_segment(newsletter_id, title, rules)
             say(f"created segment '{title}'")
 
 
